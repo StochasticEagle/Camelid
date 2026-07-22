@@ -30,4 +30,4 @@ ENTRYPOINT ["/usr/local/bin/camelid"]
 
 # Final "Exporter" stage (Must be at the very bottom)
 FROM scratch AS exporter
-COPY --from=runtime /usr/local/bin/camelid /camelid
+COPY --from=runtime /usr/local/bin/camelid /camelid_cu12-9
