@@ -178,10 +178,10 @@ rustup reads the pinned toolchain automatically, so a standard Rust install is e
 
 Dockerfiles are provided for contained building without affecting the host system.  The docker command should be run from the directory containing the Camelid source directory (where git clone was run).  It will place the result in that location.
 
-Example command for running the dockerfile with CUDA Toolkit 12.8 (Nvidia SM 6.0 to 12.0 support):
+Example command for running the dockerfile with CUDA Toolkit 12.9 (Nvidia SM 6.0 to 12.1 support):
 
 ```bash
-docker build -f ./Camelid/dockerfiles/dockerfile-cuda-12-8 --target exporter --output type=local,dest=./ ./Camelid
+docker build -f ./Camelid/dockerfiles/dockerfile-cuda-12-9 --target exporter --output type=local,dest=./ ./Camelid
 ```
 
 ## Platform support
