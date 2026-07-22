@@ -1,0 +1,33 @@
+# Stage 1: Build the Frontend
+FROM node:20-slim AS frontend-builder
+WORKDIR /app
+COPY frontend/ ./frontend/
+RUN cd frontend && npm ci && npm run build
+
+# Stage 2: Build the Backend (Rust + CUDA 12.9)
+FROM nvidia/cuda:12.9.0-devel-ubuntu22.04 AS backend-builder
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y \
+    curl build-essential cmake git pkg-config libssl-dev \
+    && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+ENV GGML_CUDA=1
+ENV LLAMA_CUBLAS=1
+ENV CMAKE_ARGS="-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=60;61;70;75;80;86;89;90;120;121"
+
+WORKDIR /app
+COPY . .
+COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
+RUN cargo clean && cargo build --release --locked --bin camelid --features cuda
+
+# Final Stage: Runtime (MUST have "AS runtime" for the exporter to find it)
+FROM nvidia/cuda:12.9.0-runtime-ubuntu22.04 AS runtime
+WORKDIR /app
+COPY --from=backend-builder /app/target/release/camelid /usr/local/bin/camelid
+ENV LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH
+ENTRYPOINT ["/usr/local/bin/camelid"]
+
+# Final "Exporter" stage (Must be at the very bottom)
+FROM scratch AS exporter
+COPY --from=runtime /usr/local/bin/camelid /camelid
